@@ -3,7 +3,7 @@
 A minimalist, high-performance, responsive developer portfolio designed to showcase production full-stack capabilities, technical specializations, and validated industry credentials. Built with a modular, component-driven frontend architecture.
 
 ## 🚀 Live Production URL
-* **Live Deployment:** [Insert Your Vercel Live Link Here]
+* **Live Deployment:** https://portfolio-flame-tau-28.vercel.app/
 * **GitHub Repository:** https://github.com/Swastiksaumya1/portfolio.git
 
 ---
