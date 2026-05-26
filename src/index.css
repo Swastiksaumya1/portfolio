@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+/* Custom Global Styles for Colorful & Interactive Theme */
+@layer base {
+  body {
+    @apply bg-white text-zinc-900 antialiased selection:bg-indigo-500/30 selection:text-indigo-900;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+  
+  /* Dark mode support - deep black but with colorful selections */
+  @media (prefers-color-scheme: dark) {
+    body {
+      @apply bg-[#0a0a0a] text-zinc-100 selection:bg-indigo-500/30 selection:text-indigo-100;
+    }
+  }
+}
+
+@layer utilities {
+  .minimal-border {
+    @apply border border-zinc-200 dark:border-zinc-800;
+  }
+  
+  .minimal-card {
+    @apply bg-zinc-50/80 dark:bg-zinc-900/40 backdrop-blur-sm border border-zinc-200 dark:border-zinc-800 rounded-xl transition-all duration-300;
+  }
+
+  .minimal-button {
+    @apply px-6 py-3 rounded-md font-semibold transition-all duration-300 
+           bg-zinc-900 text-white hover:bg-indigo-600 hover:shadow-[0_0_20px_rgba(79,70,229,0.4)]
+           dark:bg-white dark:text-black dark:hover:bg-indigo-500 dark:hover:text-white dark:hover:shadow-[0_0_20px_rgba(99,102,241,0.5)];
+  }
+  
+  .minimal-button-outline {
+    @apply px-6 py-3 rounded-md font-semibold transition-all duration-300 
+           border border-zinc-300 text-zinc-900 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-600
+           dark:border-zinc-700 dark:text-zinc-100 dark:hover:bg-indigo-500/10 dark:hover:border-indigo-400 dark:hover:text-indigo-300;
+  }
+
+  .text-gradient {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-indigo-500 via-purple-500 to-cyan-500;
+    animation: gradient 8s ease infinite;
+    background-size: 200% auto;
+  }
+
+  .blob {
+    @apply absolute rounded-full mix-blend-multiply filter blur-3xl opacity-70 dark:mix-blend-screen dark:opacity-20;
+    animation: blob 7s infinite;
+  }
+  
+  .animation-delay-2000 {
+    animation-delay: 2s;
+  }
+  .animation-delay-4000 {
+    animation-delay: 4s;
+  }
+}
+
+@keyframes blob {
+  0% { transform: translate(0px, 0px) scale(1); }
+  33% { transform: translate(30px, -50px) scale(1.1); }
+  66% { transform: translate(-20px, 20px) scale(0.9); }
+  100% { transform: translate(0px, 0px) scale(1); }
+}
+
+@keyframes gradient {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
