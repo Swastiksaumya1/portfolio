@@ -7,11 +7,9 @@
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
   }
   
-  /* Dark mode support - deep black but with colorful selections */
-  @media (prefers-color-scheme: dark) {
-    body {
-      @apply bg-[#0a0a0a] text-zinc-100 selection:bg-indigo-500/30 selection:text-indigo-100;
-    }
+  /* Dark mode selector strategy for manual light/dark toggle */
+  .dark, .dark body {
+    @apply bg-[#0a0a0a] text-zinc-100 selection:bg-indigo-500/30 selection:text-indigo-100;
   }
 }
 
@@ -37,7 +35,7 @@
   }
 
   .text-gradient {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-indigo-500 via-purple-500 to-cyan-500;
+    @apply bg-clip-text text-transparent bg-linear-to-r from-indigo-500 via-purple-500 to-cyan-500;
     animation: gradient 8s ease infinite;
     background-size: 200% auto;
   }

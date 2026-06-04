@@ -1,17 +1,56 @@
-import React from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
+import { dbService } from '../lib/appwrite';
+
+const DEFAULT_TECHNICAL_SKILLS = [
+  { category: "Languages", items: ["JavaScript (ES6+)", "SQL", "HTML/CSS"], color: "indigo" },
+  { category: "Frameworks/Libraries", items: ["React.js", "Redux Toolkit", "Node.js", "Tailwind CSS"], color: "purple" },
+  { category: "Tools & Platforms", items: ["Git", "GitHub", "Vercel", "Firebase", "Appwrite", "GitHub Copilot"], color: "cyan" }
+];
+
+const DEFAULT_CERTIFICATIONS = [
+  "React Native (Meta)",
+  "Cybersecurity Analyst (Tata/Forage)"
+];
 
 const Skills = () => {
-  const technicalSkills = [
-    { category: "Languages", items: ["JavaScript (ES6+)", "SQL", "HTML/CSS"], color: "indigo" },
-    { category: "Frameworks/Libraries", items: ["React.js", "Redux Toolkit", "Node.js", "Tailwind CSS"], color: "purple" },
-    { category: "Tools & Platforms", items: ["Git", "GitHub", "Vercel", "Firebase", "Appwrite", "GitHub Copilot"], color: "cyan" }
-  ];
+  const [technicalSkills, setTechnicalSkills] = useState(DEFAULT_TECHNICAL_SKILLS);
+  const [certifications, setCertifications] = useState(DEFAULT_CERTIFICATIONS);
 
-  const certifications = [
-    "React Native (Meta)",
-    "Cybersecurity Analyst (Tata/Forage)"
-  ];
+  useEffect(() => {
+    const fetchSkills = async () => {
+      try {
+        const fetched = await dbService.listSkills();
+        if (fetched && fetched.length > 0) {
+          const skillsList = fetched
+            .filter(doc => doc.type === 'skill')
+            .map(doc => ({
+              $id: doc.$id,
+              category: doc.category,
+              items: Array.isArray(doc.items) ? doc.items : (doc.items ? doc.items.split(',').map(s => s.trim()) : []),
+              color: doc.color || 'indigo',
+              order: doc.order || 0
+            }))
+            .sort((a, b) => a.order - b.order);
+
+          const certsList = fetched
+            .filter(doc => doc.type === 'certification')
+            .map(doc => doc.category)
+            .filter(Boolean);
+
+          if (skillsList.length > 0) {
+            setTechnicalSkills(skillsList);
+          }
+          if (certsList.length > 0) {
+            setCertifications(certsList);
+          }
+        }
+      } catch (err) {
+        console.warn("Using default skills due to fetch error:", err);
+      }
+    };
+    fetchSkills();
+  }, []);
 
   const containerVariants = {
     hidden: { opacity: 0 },

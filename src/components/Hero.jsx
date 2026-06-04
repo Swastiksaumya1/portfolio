@@ -1,5 +1,17 @@
-import React, { useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
+import { dbService } from '../lib/appwrite';
+
+const DEFAULT_PROFILE = {
+  name: "Swastik Saumya",
+  title: "Frontend Developer",
+  bio: "Skilled in React.js, Redux Toolkit, and modern UI frameworks. Experienced in building scalable applications with responsive design, real-time data handling, and optimized performance. Passionate about delivering clean, maintainable code and eager to contribute to dynamic teams.",
+  imageUrl: "/profile.jpg",
+  github: "https://github.com/Swastiksaumya1",
+  linkedin: "https://linkedin.com/in/swastik-saumya",
+  email: "swastiksaumya09@gmail.com",
+  phone: "+91 9507320557"
+};
 
 const TiltImage = ({ src, alt }) => {
   const x = useMotionValue(0);
@@ -54,6 +66,31 @@ const TiltImage = ({ src, alt }) => {
 };
 
 const Hero = () => {
+  const [profile, setProfile] = useState(DEFAULT_PROFILE);
+
+  useEffect(() => {
+    const fetchProfile = async () => {
+      try {
+        const data = await dbService.getProfile();
+        if (data) {
+          setProfile({
+            name: data.name || DEFAULT_PROFILE.name,
+            title: data.title || DEFAULT_PROFILE.title,
+            bio: data.bio || DEFAULT_PROFILE.bio,
+            imageUrl: data.imageUrl || DEFAULT_PROFILE.imageUrl,
+            github: data.github || DEFAULT_PROFILE.github,
+            linkedin: data.linkedin || DEFAULT_PROFILE.linkedin,
+            email: data.email || DEFAULT_PROFILE.email,
+            phone: data.phone || DEFAULT_PROFILE.phone,
+          });
+        }
+      } catch (err) {
+        console.warn("Using default profile due to fetch error:", err);
+      }
+    };
+    fetchProfile();
+  }, []);
+
   const containerVariants = {
     hidden: { opacity: 0 },
     visible: {
@@ -70,6 +107,10 @@ const Hero = () => {
       transition: { duration: 0.8, ease: "easeOut" }
     }
   };
+
+  const nameParts = profile.name.split(' ');
+  const firstName = nameParts[0] || '';
+  const lastName = nameParts.slice(1).join(' ') || '';
 
   return (
     <section id="home" className="relative pt-32 pb-20 lg:pt-48 lg:pb-32 overflow-hidden min-h-screen flex items-center border-b minimal-border">
@@ -89,18 +130,16 @@ const Hero = () => {
             animate="visible"
           >
             <motion.h1 variants={itemVariants} className="text-5xl md:text-7xl lg:text-8xl font-black tracking-tighter mb-6 leading-[1.1]">
-              Swastik <br />
-              <span className="text-gradient">Saumya.</span>
+              {firstName} <br />
+              <span className="text-gradient">{lastName}</span>
             </motion.h1>
             
             <motion.p variants={itemVariants} className="text-xl md:text-2xl font-bold text-zinc-900 dark:text-zinc-100 mb-6">
-              Frontend Developer
+              {profile.title}
             </motion.p>
             
             <motion.p variants={itemVariants} className="text-lg text-zinc-600 dark:text-zinc-400 max-w-2xl mx-auto lg:mx-0 mb-10 leading-relaxed font-light">
-              Skilled in React.js, Redux Toolkit, and modern UI frameworks. Experienced in building 
-              scalable applications with responsive design, real-time data handling, and optimized performance. 
-              Passionate about delivering clean, maintainable code and eager to contribute to dynamic teams.
+              {profile.bio}
             </motion.p>
             
             <motion.div variants={itemVariants} className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
@@ -120,7 +159,7 @@ const Hero = () => {
             className="lg:w-2/5 flex justify-center lg:justify-end"
             style={{ perspective: 1000 }}
           >
-            <TiltImage src="/profile.jpg" alt="Swastik Saumya" />
+            <TiltImage src={profile.imageUrl} alt={profile.name} />
           </motion.div>
         </div>
       </div>
