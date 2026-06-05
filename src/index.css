@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* Custom Global Styles for Colorful & Interactive Theme */
 @layer base {

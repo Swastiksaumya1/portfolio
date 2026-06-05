@@ -47,6 +47,11 @@ const Skills = () => {
         }
       } catch (err) {
         console.warn("Using default skills due to fetch error:", err);
+        if (err.code === 401 || err.code === 403) {
+          console.warn("Appwrite Database TIP: This is likely a permission issue. Go to your Appwrite Console -> Database -> skills Collection -> Settings, add the role 'Any', and tick 'Read' permission so guest visitors can view skills!");
+        } else if (err.code === 404) {
+          console.warn("Appwrite Database TIP: Collection 'skills' not found. Ensure you have created the collection in your Appwrite console.");
+        }
       }
     };
     fetchSkills();

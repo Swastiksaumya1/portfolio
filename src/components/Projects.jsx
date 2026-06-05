@@ -159,6 +159,11 @@ const Projects = () => {
         }
       } catch (error) {
         console.error("Dynamic projects fetching failed, using fallback:", error);
+        if (error.code === 401 || error.code === 403) {
+          console.warn("Appwrite Database TIP: This is likely a permission issue. Go to your Appwrite Console -> Database -> portfolio Collection -> Settings, add the role 'Any', and tick 'Read' permission so guest visitors can view projects!");
+        } else if (error.code === 404) {
+          console.warn("Appwrite Database TIP: Collection 'portfolio' not found. Ensure you have created the collection in your Appwrite console and that its ID matches VITE_APPWRITE_PROJECTS_COLLECTION_ID.");
+        }
         setProjects(DEFAULT_PROJECTS);
         setIsUsingFallback(true);
       } finally {

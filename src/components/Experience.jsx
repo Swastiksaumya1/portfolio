@@ -90,6 +90,11 @@ const Experience = () => {
         }
       } catch (err) {
         console.warn("Using default experience/education due to fetch error:", err);
+        if (err.code === 401 || err.code === 403) {
+          console.warn("Appwrite Database TIP: This is likely a permission issue. Go to your Appwrite Console -> Database -> experience/education Collections -> Settings, add the role 'Any', and tick 'Read' permission so guest visitors can view them!");
+        } else if (err.code === 404) {
+          console.warn("Appwrite Database TIP: Collection 'experience' or 'education' not found. Ensure you have created both collections in your Appwrite console.");
+        }
       }
     };
     fetchExpAndEdu();
