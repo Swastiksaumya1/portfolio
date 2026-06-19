@@ -88,10 +88,16 @@ const TiltProjectCard = ({ project }) => {
         rotateX,
         transformStyle: "preserve-3d",
       }}
-      className="minimal-card p-8 group flex flex-col md:flex-row gap-8 items-start relative overflow-hidden"
+      className="minimal-card p-8 group flex flex-col md:flex-row gap-8 items-center md:items-start relative overflow-hidden"
     >
       {/* Animated Glow on Hover */}
       <div className="absolute inset-0 bg-linear-to-r from-indigo-500/0 via-purple-500/10 to-cyan-500/0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
+
+      {project.imageUrl && (
+        <div style={{ transform: "translateZ(20px)" }} className="w-full md:w-64 lg:w-72 h-44 rounded-lg overflow-hidden shrink-0 border border-zinc-200 dark:border-zinc-800/80 relative z-10 bg-zinc-100 dark:bg-zinc-950">
+          <img src={project.imageUrl} alt={project.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out" />
+        </div>
+      )}
 
       <div style={{ transform: "translateZ(30px)" }} className="grow relative z-10 w-full">
         <div className="flex justify-between items-start mb-4">

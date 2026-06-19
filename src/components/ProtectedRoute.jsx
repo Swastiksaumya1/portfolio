@@ -1,12 +1,35 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { authService, checkAppwriteConfig } from '../lib/appwrite';
+import { authService, dbService, checkAppwriteConfig } from '../lib/appwrite';
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  // 1. I need a place to store the live download URL when it arrives from the cloud.
+  const [resumeUrl, setResumeUrl] = useState('/resume.pdf');
+  
+  // 2. I need a loading state to show a spinner while the file link is generating.
+  const [resumeLoading, setResumeLoading] = useState(false);
+
+  // 4. INSIDE THE TRIGGER: Call the Appwrite storage/database service to resolve the active resume URL.
+  const fetchActiveResume = async () => {
+    setResumeLoading(true);
+    try {
+      const url = await dbService.getActiveResume();
+      if (url) {
+        // 5. IF SUCCESSFUL: Save that generated URL into my state and turn off the loading spinner.
+        setResumeUrl(url);
+      }
+    } catch (err) {
+      // 6. IF IT CRASHES: Catch the error, log it, and leave the state pointing to my local backup PDF.
+      console.warn("Using fallback resume due to fetch error:", err);
+      setResumeUrl('/resume.pdf');
+    } finally {
+      setResumeLoading(false);
+    }
+  };
 
   const checkUserStatus = async () => {
     try {
@@ -24,9 +47,11 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  // 3. The moment this page component mounts on the screen, I need to trigger a backend request.
   useEffect(() => {
     const timer = setTimeout(() => {
       checkUserStatus();
+      fetchActiveResume();
     }, 0);
     return () => clearTimeout(timer);
   }, []);
@@ -59,7 +84,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, checkUserStatus }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, checkUserStatus, resumeUrl, resumeLoading, refreshResume: fetchActiveResume }}>
       {children}
     </AuthContext.Provider>
   );

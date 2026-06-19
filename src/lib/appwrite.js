@@ -1,4 +1,4 @@
-import { Client, Databases, Account, ID } from 'appwrite';
+import { Client, Databases, Account, Storage, Query, ID } from 'appwrite';
 
 const endpoint = import.meta.env.VITE_APPWRITE_ENDPOINT || import.meta.env.VITE_APPWRITE_URL || 'https://cloud.appwrite.io/v1';
 const projectId = import.meta.env.VITE_APPWRITE_PROJECT_ID;
@@ -8,6 +8,7 @@ const client = new Client();
 
 let databases = null;
 let account = null;
+let storage = null;
 let isConfigured = false;
 
 // Only set client parameters if Project ID is valid and not placeholder
@@ -15,6 +16,7 @@ if (projectId && projectId !== 'your_project_id_here' && !projectId.startsWith('
   client.setEndpoint(endpoint).setProject(projectId);
   databases = new Databases(client);
   account = new Account(client);
+  storage = new Storage(client);
   isConfigured = true;
 } else {
   console.warn("Appwrite VITE_APPWRITE_PROJECT_ID is missing or using placeholder! Running in dynamic fallback mode.");
@@ -23,7 +25,7 @@ if (projectId && projectId !== 'your_project_id_here' && !projectId.startsWith('
 // Fallback to local hardcoded data if Appwrite is not configured
 export const checkAppwriteConfig = () => isConfigured;
 
-export { client, databases, account, ID };
+export { client, databases, account, storage, ID };
 
 // --- Auth Service Wrapper ---
 export const authService = {
@@ -329,6 +331,221 @@ export const dbService = {
     } catch (err) {
       console.error("Appwrite Delete Education Error:", err);
       throw err;
+    }
+  },
+
+  // BLOG COLLECTION CRUD
+  blogCollectionId: import.meta.env.VITE_APPWRITE_BLOG_COLLECTION_ID || 'blog',
+
+  async listBlogPosts() {
+    if (!isConfigured) return null;
+    try {
+      const res = await databases.listDocuments(this.dbId, this.blogCollectionId);
+      return res.documents;
+    } catch (err) {
+      console.error("Appwrite Blog Posts Fetch Error:", err);
+      if (err.code === 401 || err.code === 403) {
+        console.warn("Appwrite Database TIP: This is likely a permission issue. Go to your Appwrite Console -> Database -> blog Collection -> Settings, add the role 'Any', and tick 'Read' permission so guest visitors can view blog posts!");
+      } else if (err.code === 404) {
+        console.warn("Appwrite Database TIP: Collection 'blog' not found. Ensure you have created the collection in your Appwrite console.");
+      }
+      throw err;
+    }
+  },
+
+  async createBlogPost(data) {
+    if (!isConfigured) throw new Error("Appwrite is not configured.");
+    try {
+      return await databases.createDocument(
+        this.dbId,
+        this.blogCollectionId,
+        ID.unique(),
+        {
+          title: data.title,
+          content: data.content,
+          slug: data.slug,
+          publishedAt: new Date().toISOString()
+        }
+      );
+    } catch (err) {
+      console.error("Appwrite Create Blog Post Error:", err);
+      throw err;
+    }
+  },
+
+  async updateBlogPost(documentId, data) {
+    if (!isConfigured) throw new Error("Appwrite is not configured.");
+    try {
+      return await databases.updateDocument(
+        this.dbId,
+        this.blogCollectionId,
+        documentId,
+        {
+          title: data.title,
+          content: data.content,
+          slug: data.slug,
+          publishedAt: data.publishedAt || new Date().toISOString()
+        }
+      );
+    } catch (err) {
+      console.error("Appwrite Update Blog Post Error:", err);
+      throw err;
+    }
+  },
+
+  async deleteBlogPost(documentId) {
+    if (!isConfigured) throw new Error("Appwrite is not configured.");
+    try {
+      return await databases.deleteDocument(
+        this.dbId,
+        this.blogCollectionId,
+        documentId
+      );
+    } catch (err) {
+      console.error("Appwrite Delete Blog Post Error:", err);
+      throw err;
+    }
+  },
+
+  // RESUMES COLLECTION CRUD
+  resumesCollectionId: import.meta.env.VITE_APPWRITE_RESUMES_COLLECTION_ID || 'resumes',
+
+  async listResumes() {
+    if (!isConfigured) return null;
+    try {
+      const res = await databases.listDocuments(this.dbId, this.resumesCollectionId);
+      return res.documents;
+    } catch (err) {
+      console.error("Appwrite Resumes Fetch Error:", err);
+      throw err;
+    }
+  },
+
+  async createResume(data) {
+    if (!isConfigured) throw new Error("Appwrite is not configured.");
+    try {
+      return await databases.createDocument(
+        this.dbId,
+        this.resumesCollectionId,
+        ID.unique(),
+        {
+          fileId: data.fileId,
+          fileName: data.fileName,
+          isActive: data.isActive,
+          uploadedAt: new Date().toISOString()
+        }
+      );
+    } catch (err) {
+      console.error("Appwrite Create Resume Error:", err);
+      throw err;
+    }
+  },
+
+  async updateResume(documentId, data) {
+    if (!isConfigured) throw new Error("Appwrite is not configured.");
+    try {
+      return await databases.updateDocument(
+        this.dbId,
+        this.resumesCollectionId,
+        documentId,
+        data
+      );
+    } catch (err) {
+      console.error("Appwrite Update Resume Error:", err);
+      throw err;
+    }
+  },
+
+  async deleteResume(documentId) {
+    if (!isConfigured) throw new Error("Appwrite is not configured.");
+    try {
+      return await databases.deleteDocument(
+        this.dbId,
+        this.resumesCollectionId,
+        documentId
+      );
+    } catch (err) {
+      console.error("Appwrite Delete Resume Error:", err);
+      throw err;
+    }
+  },
+
+  // Helper to retrieve the active resume's storage link from the database
+  async getActiveResume() {
+    // If Appwrite is not configured yet, fallback to the local static PDF
+    if (!isConfigured) return '/resume.pdf';
+    try {
+      // Query the 'resumes' collection for the single document where isActive is true
+      const res = await databases.listDocuments(this.dbId, this.resumesCollectionId, [
+        Query.equal('isActive', true),
+        Query.limit(1)
+      ]);
+      // If a document is found, resolve its Appwrite storage file ID and return its preview/view URL
+      if (res.documents && res.documents.length > 0) {
+        const doc = res.documents[0];
+        return storageService.getFileView(doc.fileId);
+      }
+      // If no active resume is set in the database, default to local PDF
+      return '/resume.pdf';
+    } catch (err) {
+      // If any database or server error occurs, catch it and fallback to the local PDF safely
+      console.warn("Could not load active resume, using local fallback:", err);
+      return '/resume.pdf';
+    }
+  }
+};
+
+// --- Storage Service Wrapper ---
+export const storageService = {
+  bucketId: import.meta.env.VITE_APPWRITE_BUCKET_ID || '69bd944d0006e098eb00',
+
+  async uploadFile(file) {
+    if (!isConfigured) throw new Error("Appwrite is not configured.");
+    try {
+      return await storage.createFile(this.bucketId, ID.unique(), file);
+    } catch (err) {
+      console.error("Appwrite Upload File Error:", err);
+      throw err;
+    }
+  },
+
+  async deleteFile(fileId) {
+    if (!isConfigured) return;
+    try {
+      return await storage.deleteFile(this.bucketId, fileId);
+    } catch (err) {
+      console.error("Appwrite Delete File Error:", err);
+      throw err;
+    }
+  },
+
+  getFilePreview(fileId) {
+    if (!isConfigured || !fileId) return '';
+    try {
+      return storage.getFilePreview(this.bucketId, fileId).toString();
+    } catch (err) {
+      console.error("Appwrite Get File Preview Error:", err);
+      return '';
+    }
+  },
+
+  getFileView(fileId) {
+    if (!isConfigured || !fileId) return '';
+    try {
+      return storage.getFileView(this.bucketId, fileId).toString();
+    } catch (err) {
+      console.error("Appwrite Get File View Error:", err);
+      return '';
+    }
+  },
+
+  getFileDownload(fileId) {
+    if (!isConfigured || !fileId) return '';
+    try {
+      return storage.getFileDownload(this.bucketId, fileId).toString();
+    } catch (err) {
+      console.error("Appwrite Get File Download Error:", err);
+      return '';
     }
   }
 };
